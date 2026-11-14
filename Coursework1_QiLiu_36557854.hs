@@ -10,13 +10,13 @@ vigenere rawKey = (encryptFunction, decryptFunction)
       | null cleanedKey = cleanString rawText
       | otherwise =
           let cleanedText = cleanString rawText
-           in encryptRecursive cleanedKey cleanedKey cleanedText
+          in encryptRecursive cleanedKey cleanedKey cleanedText
 
     decryptFunction rawText
       | null cleanedKey = cleanString rawText
       | otherwise =
           let cleanedText = cleanString rawText
-           in decryptRecursive cleanedKey cleanedKey cleanedText
+          in decryptRecursive cleanedKey cleanedKey cleanedText
 
 cleanString :: String -> String
 cleanString [] = []
@@ -32,7 +32,7 @@ encryptRecursive origKey (keyChar : restKey) (textChar : restText) =
       plainVal = ord textChar - ord 'A'
       cipherVal = (plainVal + shiftAmount) `mod` 26
       encryptedChar = chr (cipherVal + ord 'A')
-   in encryptedChar : encryptRecursive origKey restKey restText
+  in encryptedChar : encryptRecursive origKey restKey restText
 
 decryptRecursive :: String -> String -> String -> String
 decryptRecursive _ _ [] = []
@@ -42,7 +42,7 @@ decryptRecursive origKey (keyChar : restKey) (cipherChar : restText) =
       cipherVal = ord cipherChar - ord 'A'
       plainVal = (cipherVal - shiftAmount + 26) `mod` 26
       decryptedChar = chr (plainVal + ord 'A')
-   in decryptedChar : decryptRecursive origKey restKey restText
+  in decryptedChar : decryptRecursive origKey restKey restText
 
 -- 2
 frequency :: Int -> String -> [[(Char, Int)]]
@@ -55,8 +55,8 @@ frequency n ct
       | otherwise =
           let bucketChars = getCharsForBucket bucketIndex n 0 ct
               countedPairs = countLettersInAlphabet ['A' .. 'Z'] bucketChars
-              sortedPairs = sortFrequencyList countedPairs
-           in sortedPairs : generateBuckets (bucketIndex + 1)
+              sortedPairs  = sortFrequencyList countedPairs
+          in sortedPairs : generateBuckets (bucketIndex + 1)
 
 getCharsForBucket :: Int -> Int -> Int -> String -> String
 getCharsForBucket _ _ _ [] = []
@@ -76,19 +76,19 @@ countLettersInAlphabet :: [Char] -> String -> [(Char, Int)]
 countLettersInAlphabet [] _ = []
 countLettersInAlphabet (alpha : restAlpha) text =
   let occurrences = countOccurrences alpha text
-   in if occurrences > 0
-        then (alpha, occurrences) : countLettersInAlphabet restAlpha text
-        else countLettersInAlphabet restAlpha text
+  in if occurrences > 0
+     then (alpha, occurrences) : countLettersInAlphabet restAlpha text
+     else countLettersInAlphabet restAlpha text
 
 insertSortedFrequency :: (Char, Int) -> [(Char, Int)] -> [(Char, Int)]
 insertSortedFrequency newPair [] = [newPair]
 insertSortedFrequency (c1, cnt1) ((c2, cnt2) : rest)
   | cnt1 > cnt2 = (c1, cnt1) : (c2, cnt2) : rest
   | cnt1 < cnt2 = (c2, cnt2) : insertSortedFrequency (c1, cnt1) rest
-  | otherwise =
+  | otherwise   =
       if c1 <= c2
-        then (c1, cnt1) : (c2, cnt2) : rest
-        else (c2, cnt2) : insertSortedFrequency (c1, cnt1) rest
+      then (c1, cnt1) : (c2, cnt2) : rest
+      else (c2, cnt2) : insertSortedFrequency (c1, cnt1) rest
 
 sortFrequencyList :: [(Char, Int)] -> [(Char, Int)]
 sortFrequencyList [] = []
@@ -105,22 +105,22 @@ renderMaze paths =
 
       renderChar (x, y) =
         if isPointOnAnyPath (x, y) allPoints
-          then '#'
-          else ' '
+        then '#'
+        else ' '
 
-      renderRow y = [renderChar (x, y) | x <- [0 .. maxX]]
-   in [renderRow y | y <- [0 .. maxY]]
+      renderRow y = [ renderChar (x, y) | x <- [0 .. maxX] ]
+  in [ renderRow y | y <- [0 .. maxY] ]
 
 expandPath :: ((Integer, Integer), (Integer, Integer)) -> [(Integer, Integer)]
 expandPath ((x1, y1), (x2, y2))
   | x1 == x2 =
       let startY = min y1 y2
           endY = max y1 y2
-       in [(x1, y) | y <- [startY .. endY]]
+      in [ (x1, y) | y <- [startY .. endY] ]
   | y1 == y2 =
       let startX = min x1 x2
-          endX = max x1 x2
-       in [(x, y1) | x <- [startX .. endX]]
+          endX   = max x1 x2
+      in [ (x, y1) | x <- [startX .. endX] ]
   | otherwise = []
 
 expandAllPaths :: [((Integer, Integer), (Integer, Integer))] -> [(Integer, Integer)]
@@ -151,7 +151,7 @@ connected paths =
     [] -> True
     (firstPathPoints : otherPaths) ->
       let unmergedPaths = repeatMergeUntilStable firstPathPoints otherPaths
-       in null unmergedPaths
+      in null unmergedPaths
 
 expandEachPath :: [((Integer, Integer), (Integer, Integer))] -> [[(Integer, Integer)]]
 expandEachPath [] = []
@@ -169,19 +169,19 @@ scanAndMergePaths currentPts (pathPts : restPaths)
   | hasCommonPoint pathPts currentPts =
       let (finalPts, finalRest, _) =
             scanAndMergePaths (currentPts ++ pathPts) restPaths
-       in (finalPts, finalRest, True)
+      in (finalPts, finalRest, True)
   | otherwise =
       let (finalPts, finalRest, didMerge) =
             scanAndMergePaths currentPts restPaths
-       in (finalPts, pathPts : finalRest, didMerge)
+      in (finalPts, pathPts : finalRest, didMerge)
 
 repeatMergeUntilStable :: [(Integer, Integer)] -> [[(Integer, Integer)]] -> [[(Integer, Integer)]]
 repeatMergeUntilStable currentPts unmergedPaths =
   let (updatedPts, remainingPaths, didMerge) =
         scanAndMergePaths currentPts unmergedPaths
-   in if didMerge
-        then repeatMergeUntilStable updatedPts remainingPaths
-        else remainingPaths
+  in if didMerge
+     then repeatMergeUntilStable updatedPts remainingPaths
+     else remainingPaths
 
 -- 5
 hextonum :: Char -> Int
@@ -193,6 +193,6 @@ hextonum char
 
 numtohex :: Int -> Char
 numtohex num
-  | num >= 0 && num <= 9 = chr (ord '0' + num)
+  | num >= 0 && num <= 9   = chr (ord '0' + num)
   | num >= 10 && num <= 15 = chr (ord 'A' + (num - 10))
   | otherwise = error "numtohex: value out of range 0..15"
