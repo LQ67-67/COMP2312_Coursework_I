@@ -2,6 +2,8 @@ import Data.Char
 
 
 -- 1
+-- vigenère cipher: The key is cleaned once up front, if it ends up empty, the encryption and decryption functions will just clean the text and return it unchanged 
+-- otherwise, they will use the cleaned key to encrypt or decrypt the cleaned text
 vigenere :: String -> (String -> String, String -> String)
 vigenere rawKey = (encryptFunction, decryptFunction)
   where
@@ -15,6 +17,7 @@ vigenere rawKey = (encryptFunction, decryptFunction)
       | null cleanedKey = cleanString rawText
       | otherwise = decryptRecursive cleanedKey cleanedKey (cleanString rawText)
 
+-- Data.Char's isAlpha/toUpper are unicode-aware and would let non A-Z letters through, which breaks the arithmetic below
 isAlphaChar :: Char -> Bool
 isAlphaChar c = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
 
@@ -23,12 +26,14 @@ toUpperChar c
   | c >= 'a' && c <= 'z' = chr (ord c - ord 'a' + ord 'A')
   | otherwise = c
 
+-- delete anything that isnot a letter and uppercase what's left
 cleanString :: String -> String
 cleanString [] = []
 cleanString (c : rest)
   | isAlphaChar c = toUpperChar c : cleanString rest
   | otherwise = cleanString rest
 
+-- when the key runs out we restart it from origKey
 encryptRecursive :: String -> String -> String -> String
 encryptRecursive _ _ [] = []
 encryptRecursive origKey [] text = encryptRecursive origKey origKey text
@@ -48,11 +53,13 @@ decryptRecursive origKey (k : ks) (c : cs) =
   where
     shiftAmount = ord k - ord 'A'
     cipherVal = ord c - ord 'A'
-    plainVal = (cipherVal - shiftAmount + 26) `mod` 26
+    plainVal = (cipherVal - shiftAmount + 26) `mod` 26 -- Add 26 to avoid negative values before mod, cuz Haskell's mod can return negative numbers for negative inputs
     decryptedChar = chr (plainVal + ord 'A')
 
 
 -- 2
+-- given a number of buckets n and a string ct, return a list of n lists, where each inner list contains the frequency counts of letters A-Z in the corresponding bucket of ct. Each inner list is sorted in descending order by frequency, and then alphabetically for letters with the same frequency
+
 frequency :: Int -> String -> [[(Char, Int)]]
 frequency n ct
   | n <= 0 = []
@@ -62,8 +69,10 @@ frequency n ct
       | bucketIndex == n = []
       | otherwise = sortedPairs : generateBuckets (bucketIndex + 1)
       where
+      -- pick out chars at positions bucketIndex, bucketIndex+n, and so on
         bucketChars = getCharsForBucket bucketIndex n 0 ct
         countedPairs = countLettersInAlphabet ['A' .. 'Z'] bucketChars
+        -- count their frequencies and sort the result
         sortedPairs = sortFrequencyList countedPairs
 
 getCharsForBucket :: Int -> Int -> Int -> String -> String
@@ -88,6 +97,7 @@ countLettersInAlphabet (a : alphas) text
   where
     occurrences = countOccurrences a text
 
+-- insertion sort, sorting by frequency descending, then alphabetically ascending
 insertSortedFrequency :: (Char, Int) -> [(Char, Int)] -> [(Char, Int)]
 insertSortedFrequency newPair [] = [newPair]
 insertSortedFrequency newPair@(c1, n1) ((c2, n2) : rest)
@@ -116,6 +126,7 @@ renderMaze paths = [ renderRow y | y <- [0 .. maxY] ]
 
     renderRow y = [ renderChar (x, y) | x <- [0 .. maxX] ]
 
+-- Expand a segment into every grid point it covers. Only horizontal and vertical segments are supported, any diagonal just collapses to []
 expandPath :: ((Integer, Integer), (Integer, Integer)) -> [(Integer, Integer)]
 expandPath ((x1, y1), (x2, y2))
   | x1 == x2 = [ (x1, y) | y <- [loY .. hiY] ]
@@ -149,6 +160,9 @@ findMaxY (((_, y1), (_, y2)) : rest) = max (max y1 y2) (findMaxY rest)
 
 
 -- 4
+-- two paths are connected if they share at least one point in common. 
+-- a path is connected to itself
+-- if a path is connected to another path, and that second path is connected to a third path, then the first and third paths are also considered connected
 connected :: [((Integer, Integer), (Integer, Integer))] -> Bool
 connected [] = True
 connected (firstPath : restPaths) =
@@ -164,15 +178,18 @@ hasCommonPoint (p : rest) targetList
   | isPointOnAnyPath p targetList = True
   | otherwise = hasCommonPoint rest targetList
 
+-- scan through the list of lists and merge any that have a point in common with the given list of points
 scanAndMergePaths :: [(Integer, Integer)] -> [[(Integer, Integer)]] -> ([(Integer, Integer)], [[(Integer, Integer)]], Bool)
 scanAndMergePaths currentPts [] = (currentPts, [], False)
 scanAndMergePaths currentPts (pathPts : restPaths)
   | hasCommonPoint pathPts currentPts = (mergedPts, mergedRest, True)
+  -- if the current path has no points in common with the currentPts, keep it in the list and continue scanning
   | otherwise = (keptPts, pathPts : keptRest, didMerge)
   where
     (mergedPts, mergedRest, _) = scanAndMergePaths (currentPts ++ pathPts) restPaths
     (keptPts, keptRest, didMerge) = scanAndMergePaths currentPts restPaths
 
+-- keep merging until a full pass makes no progress
 repeatMergeUntilStable :: [(Integer, Integer)] -> [[(Integer, Integer)]] -> [[(Integer, Integer)]]
 repeatMergeUntilStable currentPts unmergedPaths
   | didMerge = repeatMergeUntilStable updatedPts remainingPaths
@@ -183,6 +200,7 @@ repeatMergeUntilStable currentPts unmergedPaths
 
 
 -- 5
+-- convert a hexadecimal character to its numeric value, or turn two back
 hextonum :: Char -> Int
 hextonum c
   | c >= '0' && c <= '9' = ord c - ord '0'
